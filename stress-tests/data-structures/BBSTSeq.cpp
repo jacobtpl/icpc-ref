@@ -7,7 +7,7 @@ namespace plain { // Lazy, Elm and Sub as shipped
 
 // range add, range sum and min
 struct Lazy {
-	ll add = 0;
+	ll add; // no initializer: the tree must value-initialise tags
 	explicit operator bool() const { return add != 0; }
 	Lazy& operator+=(const Lazy& o) { add += o.add; return *this; }
 };
@@ -57,8 +57,11 @@ void testRich() {
 			} else if (k == 1) { // insert by split and merge_root
 				int pos = rand() % (n + 1); ll v = rand() % 100 - 50;
 				auto [a, b] = T::split(t, pos);
-				t = T::merge_root(a, T::make_node(Elm{v}), b);
-				ref.insert(ref.begin() + pos, v);
+				T::Node x = T::make_node(Elm{v});
+				ll d = rand() % 5; // may leave a tag on the single node
+				x->apply(Lazy{d});
+				t = T::merge_root(a, x, b);
+				ref.insert(ref.begin() + pos, v + d);
 			} else if (k == 2 || k == 3) {
 				int pos = rand() % n;
 				t = T::erase(t, pos);

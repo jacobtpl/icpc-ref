@@ -7,7 +7,7 @@ namespace plain { // Lazy, Elm and Sub as shipped
 
 // shift all keys, count and sum of keys
 struct Lazy {
-	ll add = 0;
+	ll add; // no initializer: the tree must value-initialise tags
 	explicit operator bool() const { return add != 0; }
 	Lazy& operator+=(const Lazy& o) { add += o.add; return *this; }
 };

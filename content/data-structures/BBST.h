@@ -30,7 +30,7 @@ template<class Elm, class Sub, class Lazy> struct BBST {
 		NodeInfo* operator->() const { return &N[i]; }
 	};
 	struct NodeInfo {
-		Elm n; Sub s; Lazy z; array<Node, 2> c; int h = 1;
+		Elm n; Sub s; Lazy z{}; array<Node, 2> c; int h = 1;
 		NodeInfo(Elm e) : n(e), s(Sub::from_elm(n)) {}
 		void apply(const Lazy& o) {
 			n.apply(o), s.apply(o), z += o; }
@@ -68,7 +68,7 @@ template<class Elm, class Sub, class Lazy> struct BBST {
 			l->c[1] = merge_root(l->c[1], n, r), up(l), bal(l);
 		if (gh(r) > gh(l) + 1) return down(r),
 			r->c[0] = merge_root(l, n, r->c[0]), up(r), bal(r);
-		return n->c = {l, r}, up(n), n;
+		return down(n), n->c = {l, r}, up(n), n;
 	}
 	static Node merge(Node l, Node r) {
 		if (!l || !r) return l ? l : r;
