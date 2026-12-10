@@ -53,7 +53,8 @@ struct PBBSTOrd : PBBST<Elm, Sub, Lazy> {
 		Node x = insert(n->c[d], e);
 		return n->c[d] = x, up(n), bal(n); // insert moves N
 	}
-	static Node erase(Node n, const K& k) {
+	// keys by value: k may be in a node, and copies move N
+	static Node erase(Node n, K k) {
 		if (!n) throw out_of_range("no such key");
 		n = down(n);
 		bool d = n->n.key < k;
@@ -61,7 +62,7 @@ struct PBBSTOrd : PBBST<Elm, Sub, Lazy> {
 		Node x = erase(n->c[d], k);
 		return n->c[d] = x, up(n), bal(n);
 	}
-	static Node bound(Node n, const K& k, bool ub) {
+	static Node bound(Node n, K k, bool ub) {
 		Node r;
 		while (n) {
 			if (n->z) n = down(n); // a copy outside the tree
@@ -70,16 +71,16 @@ struct PBBSTOrd : PBBST<Elm, Sub, Lazy> {
 		}
 		return r;
 	}
-	static Node lower_bound(Node n, const K& k) {
+	static Node lower_bound(Node n, K k) {
 		return bound(n, k, 0); }
-	static Node upper_bound(Node n, const K& k) {
+	static Node upper_bound(Node n, K k) {
 		return bound(n, k, 1); }
-	static Node find(Node n, const K& k) {
+	static Node find(Node n, K k) {
 		Node r = bound(n, k, 0);
 		return r && !(k < r->n.key) ? r : Node{};
 	}
 	using PN = pair<Node, Node>;
-	static PN split(Node n, const K& k, bool ub) {
+	static PN split(Node n, K k, bool ub) {
 		if (!n) return {};
 		n = down(n);
 		if (rt(n, k, ub)) {
@@ -89,8 +90,8 @@ struct PBBSTOrd : PBBST<Elm, Sub, Lazy> {
 		auto [l, r] = split(n->c[1], k, ub);
 		return {merge_root(n->c[0], n, l), r};
 	}
-	static PN lower_bound_split(Node n, const K& k) {
+	static PN lower_bound_split(Node n, K k) {
 		return split(n, k, 0); }
-	static PN upper_bound_split(Node n, const K& k) {
+	static PN upper_bound_split(Node n, K k) {
 		return split(n, k, 1); }
 };

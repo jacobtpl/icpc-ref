@@ -161,12 +161,35 @@ int main() {
 		int before = sz(P::N); ll key = rand() % 200000;
 		assert(P::find(p, key)->n.key == key && !P::find(p, -1));
 		assert(sz(P::N) == before);
-		P::Node q = P::erase(p, key);
+		// a key that lives in a node may be passed: copies move N
+		P::Node q = P::erase(p, P::find(p, key)->n.key);
 		assert(sz(P::N) - before <= 6 * 19 && !P::find(q, key));
 		before = sz(P::N);
 		q = P::insert(q, plain::Elm{key});
 		assert(sz(P::N) - before <= 3 * 19 && P::find(q, key));
 		assert(P::find(p, key));
+	}
+	// T's keys too, with a tag pending; shrink_to_fit makes the
+	// next copy move N
+	T::reset(); t = {};
+	rep(i,0,300) t = T::insert(t, Elm{i, i});
+	rep(i,0,300) {
+		T::step();
+		T::Node u = T::clone(t); u->apply(Lazy{1}); // keys i + 1
+		ll k = rand() % 300;
+		auto key = [&]() -> const ll& {
+			T::N.shrink_to_fit();
+			return T::find(t, k)->n.key; // t has no tags: no copy
+		};
+		T::Node x = T::upper_bound(u, key());
+		assert(x ? x->n.key == k + 1 : k == 299);
+		auto [a, b] = i % 2 ? T::lower_bound_split(u, key()) : T::upper_bound_split(u, key());
+		assert((a ? a->s.s : 0) == (i % 2 ? k - 1 : k));
+		u = T::merge(a, b);
+		assert(u->s.s == 300);
+		u = T::clone(t), u->apply(Lazy{1});
+		if (k) u = T::erase(u, key()), assert(u->s.s == 299);
+		assert(t->s.s == 300);
 	}
 	cout << "Tests passed!" << endl;
 }
