@@ -4,7 +4,9 @@
  * License: CC0
  * Source: me
  * Description: AVL tree core shared by BBSTSeq.h (split,
- *  insert, erase by position) and BBSTOrd.h (by key).
+ *  insert_at, erase_at by position) and BBSTOrd.h (insert,
+ *  erase, bounds by key). Their functions can be pasted
+ *  into this struct as they are, both sets at once too.
  *  Write three structs for the problem:
  *  Lazy, a pending update: operator bool (is one pending)
  *  and += (compose, the argument is applied second).

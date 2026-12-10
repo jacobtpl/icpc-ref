@@ -52,7 +52,7 @@ void testRich() {
 			if (n == 0 && k >= 2) k = rand() % 2;
 			if (k == 0) {
 				int pos = rand() % (n + 1); ll v = rand() % 100 - 50;
-				t = T::insert(t, pos, Elm{v});
+				t = T::insert_at(t, pos, Elm{v});
 				ref.insert(ref.begin() + pos, v);
 			} else if (k == 1) { // insert by split and merge_root
 				int pos = rand() % (n + 1); ll v = rand() % 100 - 50;
@@ -64,7 +64,7 @@ void testRich() {
 				ref.insert(ref.begin() + pos, v + d);
 			} else if (k == 2 || k == 3) {
 				int pos = rand() % n;
-				t = T::erase(t, pos);
+				t = T::erase_at(t, pos);
 				ref.erase(ref.begin() + pos);
 			} else {
 				int l = rand() % n, r = rand() % n;
@@ -107,11 +107,11 @@ void testPlain() { // the node index stands in for the value
 			if (k == 0 || (k == 1 && n < 40)) {
 				int pos = rand() % (n + 1);
 				int id = P::bank.empty() ? sz(P::N) : P::bank.back().i;
-				t = P::insert(t, pos, plain::Elm{});
+				t = P::insert_at(t, pos, plain::Elm{});
 				ref.insert(ref.begin() + pos, id);
 			} else if (k == 1 || k == 2) {
 				int pos = rand() % n;
-				t = P::erase(t, pos);
+				t = P::erase_at(t, pos);
 				ref.erase(ref.begin() + pos);
 			} else {
 				int pos = rand() % (n + 1);
@@ -136,17 +136,17 @@ template<class F> bool throws(F f) {
 // positions out of range throw and leave the tree as it was
 void testBounds() {
 	T::Node t, e;
-	rep(i,0,5) t = T::insert(t, i, Elm{i});
+	rep(i,0,5) t = T::insert_at(t, i, Elm{i});
 	t->apply(Lazy{7}); // a pending tag at the root
 	assert(throws([&] { T::split(t, -1); }));
 	assert(throws([&] { T::split(t, 6); }));
 	assert(throws([&] { T::split(e, 1); }));
-	assert(throws([&] { T::insert(t, -1, Elm{0}); }));
-	assert(throws([&] { T::insert(t, 6, Elm{0}); }));
-	assert(throws([&] { T::insert(e, 1, Elm{0}); }));
-	assert(throws([&] { T::erase(t, -1); }));
-	assert(throws([&] { T::erase(t, 5); }));
-	assert(throws([&] { T::erase(e, 0); }));
+	assert(throws([&] { T::insert_at(t, -1, Elm{0}); }));
+	assert(throws([&] { T::insert_at(t, 6, Elm{0}); }));
+	assert(throws([&] { T::insert_at(e, 1, Elm{0}); }));
+	assert(throws([&] { T::erase_at(t, -1); }));
+	assert(throws([&] { T::erase_at(t, 5); }));
+	assert(throws([&] { T::erase_at(e, 0); }));
 	assert(sz(T::N) == 5 && T::bank.empty());
 	vi ids; vector<ll> vals; check<T>(t, ids, &vals);
 	assert(vals == (vector<ll>{7, 8, 9, 10, 11}));
@@ -154,10 +154,10 @@ void testBounds() {
 	assert(!throws([&] { auto [a, b] = T::split(t, 0); assert(!a); t = b; }));
 	assert(!throws([&] { auto [a, b] = T::split(t, 5); assert(!b); t = a; }));
 	assert(!throws([&] { auto [a, b] = T::split(e, 0); assert(!a && !b); }));
-	assert(!throws([&] { t = T::insert(t, 5, Elm{1}); }));
-	assert(!throws([&] { t = T::erase(t, 5); }));
-	assert(!throws([&] { t = T::insert(t, 0, Elm{1}); }));
-	assert(!throws([&] { t = T::erase(t, 0); }));
+	assert(!throws([&] { t = T::insert_at(t, 5, Elm{1}); }));
+	assert(!throws([&] { t = T::erase_at(t, 5); }));
+	assert(!throws([&] { t = T::insert_at(t, 0, Elm{1}); }));
+	assert(!throws([&] { t = T::erase_at(t, 0); }));
 	ids.clear(), vals.clear(); check<T>(t, ids, &vals);
 	assert(vals == (vector<ll>{7, 8, 9, 10, 11}));
 	T::clear(t);
@@ -170,7 +170,7 @@ int main() {
 	testPlain();
 	// sorted inserts keep the tree balanced
 	T::Node t;
-	rep(i,0,200000) t = T::insert(t, i, Elm{i});
+	rep(i,0,200000) t = T::insert_at(t, i, Elm{i});
 	assert(t->h <= 19 && t->s.s == 200000);
 	cout << "Tests passed!" << endl;
 }
