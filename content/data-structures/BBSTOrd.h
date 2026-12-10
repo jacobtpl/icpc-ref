@@ -3,11 +3,13 @@
  * Date: 2026-12-10
  * License: CC0
  * Source: me
- * Description: AVL tree as an ordered multiset. Elm must
- *  have a member key, compared with <; add fields to Lazy,
- *  Elm and Sub for the problem (see BBST.h).
- *  insert puts e after equal keys, erase removes one node
- *  with key k if there is one; both return the new root.
+ * Description: AVL tree as an ordered set, like std::set.
+ *  Elm must have a member key, compared with <; add fields
+ *  to Lazy, Elm and Sub for the problem (see BBST.h).
+ *  insert does nothing if the key is already there (the
+ *  old element stays), erase throws if the key is not
+ *  there and leaves the tree as it was; both return the
+ *  new root.
  *  lower_bound / upper_bound give the first node with
  *  key >= k / key > k, find a node with key k (empty Node
  *  if none). lower_bound_split gives (keys < k, keys >= k),
@@ -49,12 +51,13 @@ struct BBSTOrd : BBST<Elm, Sub, Lazy> {
 	static Node insert(Node n, Elm e) {
 		if (!n) return make_node(e);
 		down(n);
-		bool d = !(e.key < n->n.key);
+		bool d = n->n.key < e.key;
+		if (!d && !(e.key < n->n.key)) return n;
 		Node x = insert(n->c[d], e);
 		return n->c[d] = x, up(n), bal(n); // make_node moves N
 	}
 	static Node erase(Node n, const K& k) {
-		if (!n) return n;
+		if (!n) throw out_of_range("no such key");
 		down(n);
 		bool d = n->n.key < k;
 		if (!d && !(k < n->n.key))

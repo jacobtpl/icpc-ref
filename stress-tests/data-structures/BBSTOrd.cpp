@@ -41,7 +41,7 @@ template<class B> int check(typename B::Node n, vector<ll>& keys, vi* ids = 0, l
 	return n->h;
 }
 
-// ref holds (key, id) in tree order; equal keys are in insertion order
+// ref holds (key, id) in tree order; keys are unique
 template<class B, class MK> void run(MK mk, bool rich) {
 	using Node = typename B::Node;
 	rep(it,0,300) {
@@ -57,13 +57,17 @@ template<class B, class MK> void run(MK mk, bool rich) {
 			int k = rand() % 9; ll v = rand() % (range + 2) - 1;
 			if (rich && !ref.empty()) v += ref[0].first;
 			if (k < 2 && sz(ref) < 60) {
-				t = B::insert(t, mk(v, nxt));
-				ref.insert(ref.begin() + ub(v), mp(v, nxt++));
+				t = B::insert(t, mk(v, nxt)); // no-op if v is there
+				if (lb(v) == ub(v)) ref.insert(ref.begin() + lb(v), mp(v, nxt));
+				nxt++;
 			} else if (k < 4) {
 				bool had = lb(v) < ub(v);
 				if (k == 2) assert(!!B::find(t, v) == had);
-				t = B::erase(t, v);
-				if (had) ref.erase(ref.begin() + lb(v)); // any one of them
+				bool thrown = 0;
+				try { t = B::erase(t, v); }
+				catch (out_of_range&) { thrown = 1; } // t is intact
+				assert(thrown == !had);
+				if (had) ref.erase(ref.begin() + lb(v));
 			} else if (k == 4) {
 				assert(same(B::lower_bound(t, v), lb(v)));
 				assert(same(B::upper_bound(t, v), ub(v)));
@@ -89,6 +93,10 @@ template<class B, class MK> void run(MK mk, bool rich) {
 			vector<ll> keys; check<B>(t, keys);
 			assert(sz(keys) == sz(ref));
 			rep(i,0,sz(ref)) assert(keys[i] == ref[i].first);
+			if constexpr (requires (Node x) { x->n.id; }) {
+				vi ids; keys.clear(); check<B>(t, keys, &ids);
+				rep(i,0,sz(ref)) assert(B::N[ids[i]].n.id == ref[i].second);
+			}
 			assert(sz(B::bank) + sz(ref) == sz(B::N)); // no leaks
 		}
 		B::clear(t);
@@ -119,14 +127,12 @@ int main() {
 	srand(11);
 	run<T>(MkRich(), 1);
 	run<P>(MkPlain(), 0);
-	// equal keys stay in insertion order, erase removes exactly one
+	// a second insert of a key keeps the first element
 	T::Node t;
 	rep(i,0,1000) t = T::insert(t, Elm{i % 10, i});
 	vector<ll> keys; vi ids; check<T>(t, keys, &ids);
-	rep(i,0,1000) assert(keys[i] == i / 100 && T::N[ids[i]].n.id == i % 100 * 10 + i / 100);
-	t = T::erase(t, 3);
-	keys.clear(); check<T>(t, keys);
-	assert(sz(keys) == 999 && count(all(keys), 3) == 99);
+	assert(sz(keys) == 10 && sz(T::N) - sz(T::bank) == 10);
+	rep(i,0,10) assert(keys[i] == i && T::N[ids[i]].n.id == i);
 	// sorted inserts keep the tree balanced
 	P::Node p;
 	rep(i,0,200000) p = P::insert(p, plain::Elm{i});
