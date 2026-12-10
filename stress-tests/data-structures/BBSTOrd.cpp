@@ -1,8 +1,7 @@
 #include "../utilities/template.h"
 
-#include "../../content/data-structures/BBST.h"
 namespace plain { // Lazy, Elm and Sub as shipped
-#include "../../content/data-structures/BBSTOrd.h"
+#include "../../content/data-structures/BBST.h"
 }
 
 // shift all keys, count and sum of keys
@@ -23,8 +22,8 @@ struct Sub {
 	}
 	void apply(const Lazy& z) { sum += z.add * s; }
 };
-using T = plain::BBSTOrd<Elm, Sub, Lazy>;
-using P = plain::BBSTOrd<plain::Elm, plain::Sub, plain::Lazy>;
+using T = plain::BBST<Elm, Sub, Lazy>;
+using P = plain::BBST<plain::Elm, plain::Sub, plain::Lazy>;
 
 ll addOf(const Lazy& z) { return z.add; }
 ll addOf(const plain::Lazy&) { return 0; }

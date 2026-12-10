@@ -3,25 +3,47 @@
  * Date: 2026-12-10
  * License: CC0
  * Source: me
- * Description: Persistent AVL tree core shared by
- *  PBBSTSeq.h and PBBSTOrd.h, with the API of BBST.h: write
- *  Lazy, Elm and Sub as described there. Their functions
- *  can be pasted into this struct as they are, both sets
- *  at once too.
+ * Description: Persistent AVL tree with the API of BBST.h,
+ *  read that first: same Lazy, Elm and Sub, same seq ops
+ *  and ord ops with the same behavior.
  *  Versions work as in PersistentSegmentTree.h: nodes made
  *  since the last step() are changed in place, older ones
  *  are copied first. So every tree that existed at a step()
  *  stays valid forever, and functions only consume the
  *  roots they are given that were made after it.
  *  To update or change a root by hand: n = clone(n), then
- *  n->apply(z). Nodes are never freed: call reset()
- *  between testcases.
+ *  n->apply(z). Nodes given by find and the bounds are for
+ *  reading only, and may be copies. Nodes are never freed:
+ *  call reset() between testcases.
+ * Usage: using T = PBBST<Elm, Sub, Lazy>;
+ *  T::Node a; a = T::insert_at(a, 0, Elm{});
+ *  T::step(); // a is now a saved version
+ *  T::Node b = T::insert_at(a, 1, Elm{}); // a intact
+ *  auto [l, r] = T::split(a, 1); // a intact
  * Time: O(log N) time and new nodes per operation
- * Status: stress-tested through PBBSTSeq.h and PBBSTOrd.h
+ * Status: stress-tested
  */
 #pragma once
 
+struct Lazy {
+	explicit operator bool() const { return 0; }
+	Lazy& operator+=(const Lazy&) { return *this; }
+};
+struct Elm {
+	ll key; // for the ord ops
+	void apply(const Lazy&) {}
+};
+struct Sub {
+	int s; // size, for the seq ops
+	static Sub from_elm(const Elm&) { return {1}; }
+	friend Sub operator+(const Sub& l, const Sub& r) {
+		return {l.s + r.s};
+	}
+	void apply(const Lazy&) {}
+};
+
 template<class Elm, class Sub, class Lazy> struct PBBST {
+	// ---- shared ops ----
 	struct NodeInfo;
 	struct Node {
 		int i = -1;
@@ -95,4 +117,89 @@ template<class Elm, class Sub, class Lazy> struct PBBST {
 	static Node make_node(Elm e) {
 		return N.emplace_back(e), Node{sz(N) - 1};
 	}
+	// ---- seq ops: by 0-indexed position, need Sub::s ----
+	static int gs(Node n) { return n ? n->s.s : 0; }
+	static pair<Node, Node> split(Node n, int k) {
+		if (k < 0 || k > gs(n)) throw out_of_range("k");
+		if (!n) return {};
+		n = down(n);
+		int ls = gs(n->c[0]);
+		if (k <= ls) {
+			auto [l, r] = split(n->c[0], k);
+			return {l, merge_root(r, n, n->c[1])};
+		}
+		auto [l, r] = split(n->c[1], k - ls - 1);
+		return {merge_root(n->c[0], n, l), r};
+	}
+	static Node insert_at(Node n, int k, Elm e) {
+		if (k < 0 || k > gs(n)) throw out_of_range("k");
+		if (!n) return make_node(e);
+		n = down(n);
+		int ls = gs(n->c[0]); bool d = k > ls;
+		Node x = insert_at(n->c[d], d ? k - ls - 1 : k, e);
+		return n->c[d] = x, up(n), bal(n); // insert_at moves N
+	}
+	static Node erase_at(Node n, int k) {
+		if (k < 0 || k >= gs(n)) throw out_of_range("k");
+		n = down(n);
+		int ls = gs(n->c[0]); bool d = k > ls;
+		if (k == ls) return merge(n->c[0], n->c[1]);
+		Node x = erase_at(n->c[d], d ? k - ls - 1 : k);
+		return n->c[d] = x, up(n), bal(n);
+	}
+	// ---- ord ops: by key, need Elm::key with < ----
+	using K = decltype(Elm::key);
+	// is n right of the bound: key >= k, or key > k if ub
+	static bool rt(Node n, const K& k, bool ub) {
+		return ub ? k < n->n.key : !(n->n.key < k);
+	}
+	static Node insert(Node n, Elm e) {
+		if (!n) return make_node(e);
+		n = down(n);
+		bool d = n->n.key < e.key;
+		if (!d && !(e.key < n->n.key)) return n;
+		Node x = insert(n->c[d], e);
+		return n->c[d] = x, up(n), bal(n); // insert moves N
+	}
+	// keys by value: k may be in a node, and copies move N
+	static Node erase(Node n, K k) {
+		if (!n) throw out_of_range("no such key");
+		n = down(n);
+		bool d = n->n.key < k;
+		if (!d && !(k < n->n.key)) return merge(n->c[0], n->c[1]);
+		Node x = erase(n->c[d], k);
+		return n->c[d] = x, up(n), bal(n);
+	}
+	static Node bound(Node n, K k, bool ub) {
+		Node r;
+		while (n) {
+			if (n->z) n = down(n); // a copy outside the tree
+			if (rt(n, k, ub)) r = n, n = n->c[0];
+			else n = n->c[1];
+		}
+		return r;
+	}
+	static Node lower_bound(Node n, K k) {
+		return bound(n, k, 0); }
+	static Node upper_bound(Node n, K k) {
+		return bound(n, k, 1); }
+	static Node find(Node n, K k) {
+		Node r = bound(n, k, 0);
+		return r && !(k < r->n.key) ? r : Node{};
+	}
+	using PN = pair<Node, Node>;
+	static PN split(Node n, K k, bool ub) {
+		if (!n) return {};
+		n = down(n);
+		if (rt(n, k, ub)) {
+			auto [l, r] = split(n->c[0], k, ub);
+			return {l, merge_root(r, n, n->c[1])};
+		}
+		auto [l, r] = split(n->c[1], k, ub);
+		return {merge_root(n->c[0], n, l), r};
+	}
+	static PN lower_bound_split(Node n, K k) {
+		return split(n, k, 0); }
+	static PN upper_bound_split(Node n, K k) {
+		return split(n, k, 1); }
 };

@@ -1,8 +1,7 @@
 #include "../utilities/template.h"
 
-#include "../../content/data-structures/PBBST.h"
 namespace plain { // Lazy, Elm and Sub as shipped
-#include "../../content/data-structures/PBBSTSeq.h"
+#include "../../content/data-structures/PBBST.h"
 }
 
 // range add, range sum and min
@@ -12,7 +11,7 @@ struct Lazy {
 	Lazy& operator+=(const Lazy& o) { add += o.add; return *this; }
 };
 struct Elm {
-	ll v;
+	ll v; ll key = 0; // key is not used here
 	void apply(const Lazy& z) { v += z.add; }
 };
 struct Sub {
@@ -23,8 +22,8 @@ struct Sub {
 	}
 	void apply(const Lazy& z) { sum += z.add * s, mn += z.add; }
 };
-using T = plain::PBBSTSeq<Elm, Sub, Lazy>;
-using P = plain::PBBSTSeq<plain::Elm, plain::Sub, plain::Lazy>;
+using T = plain::PBBST<Elm, Sub, Lazy>;
+using P = plain::PBBST<plain::Elm, plain::Sub, plain::Lazy>;
 
 // read-only (pending tags stay where they are): checks heights,
 // balance, sizes and sums; add = tags pending above n

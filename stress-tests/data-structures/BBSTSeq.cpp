@@ -1,8 +1,7 @@
 #include "../utilities/template.h"
 
-#include "../../content/data-structures/BBST.h"
 namespace plain { // Lazy, Elm and Sub as shipped
-#include "../../content/data-structures/BBSTSeq.h"
+#include "../../content/data-structures/BBST.h"
 }
 
 // range add, range sum and min
@@ -12,7 +11,7 @@ struct Lazy {
 	Lazy& operator+=(const Lazy& o) { add += o.add; return *this; }
 };
 struct Elm {
-	ll v;
+	ll v; ll key = 0; // key is not used here
 	void apply(const Lazy& z) { v += z.add; }
 };
 struct Sub {
@@ -23,8 +22,8 @@ struct Sub {
 	}
 	void apply(const Lazy& z) { sum += z.add * s, mn += z.add; }
 };
-using T = plain::BBSTSeq<Elm, Sub, Lazy>;
-using P = plain::BBSTSeq<plain::Elm, plain::Sub, plain::Lazy>;
+using T = plain::BBST<Elm, Sub, Lazy>;
+using P = plain::BBST<plain::Elm, plain::Sub, plain::Lazy>;
 
 ll addOf(const Lazy& z) { return z.add; }
 ll addOf(const plain::Lazy&) { return 0; }
