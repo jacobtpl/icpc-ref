@@ -128,7 +128,43 @@ void testPlain() { // the node index stands in for the value
 	}
 }
 
+// does f() throw out_of_range
+template<class F> bool throws(F f) {
+	try { f(); } catch (out_of_range&) { return 1; }
+	return 0;
+}
+// positions out of range throw and leave the tree as it was
+void testBounds() {
+	T::Node t, e;
+	rep(i,0,5) t = T::insert(t, i, Elm{i});
+	t->apply(Lazy{7}); // a pending tag at the root
+	assert(throws([&] { T::split(t, -1); }));
+	assert(throws([&] { T::split(t, 6); }));
+	assert(throws([&] { T::split(e, 1); }));
+	assert(throws([&] { T::insert(t, -1, Elm{0}); }));
+	assert(throws([&] { T::insert(t, 6, Elm{0}); }));
+	assert(throws([&] { T::insert(e, 1, Elm{0}); }));
+	assert(throws([&] { T::erase(t, -1); }));
+	assert(throws([&] { T::erase(t, 5); }));
+	assert(throws([&] { T::erase(e, 0); }));
+	assert(sz(T::N) == 5 && T::bank.empty());
+	vi ids; vector<ll> vals; check<T>(t, ids, &vals);
+	assert(vals == (vector<ll>{7, 8, 9, 10, 11}));
+	// the ends of the range are allowed
+	assert(!throws([&] { auto [a, b] = T::split(t, 0); assert(!a); t = b; }));
+	assert(!throws([&] { auto [a, b] = T::split(t, 5); assert(!b); t = a; }));
+	assert(!throws([&] { auto [a, b] = T::split(e, 0); assert(!a && !b); }));
+	assert(!throws([&] { t = T::insert(t, 5, Elm{1}); }));
+	assert(!throws([&] { t = T::erase(t, 5); }));
+	assert(!throws([&] { t = T::insert(t, 0, Elm{1}); }));
+	assert(!throws([&] { t = T::erase(t, 0); }));
+	ids.clear(), vals.clear(); check<T>(t, ids, &vals);
+	assert(vals == (vector<ll>{7, 8, 9, 10, 11}));
+	T::clear(t);
+}
+
 int main() {
+	testBounds();
 	srand(7);
 	testRich();
 	testPlain();

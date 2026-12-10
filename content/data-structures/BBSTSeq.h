@@ -9,6 +9,8 @@
  *  split(n, k) gives the first k elements and the rest.
  *  insert(n, k, e) makes e the k-th element, erase(n, k)
  *  removes the k-th; both return the new root.
+ *  They throw if k is out of range (split and insert
+ *  allow k = size) and leave the tree as it was.
  *  Range update or query: split twice, use the root of the
  *  middle part (m->apply(z) or m->s), merge back.
  * Usage: using T = BBSTSeq<Elm, Sub, Lazy>;
@@ -44,6 +46,7 @@ struct BBSTSeq : BBST<Elm, Sub, Lazy> {
 	using B::merge, B::merge_root, B::make_node;
 	static int gs(Node n) { return n ? n->s.s : 0; }
 	static pair<Node, Node> split(Node n, int k) {
+		if (k < 0 || k > gs(n)) throw out_of_range("k");
 		if (!n) return {};
 		down(n);
 		int ls = gs(n->c[0]);
@@ -55,6 +58,7 @@ struct BBSTSeq : BBST<Elm, Sub, Lazy> {
 		return {merge_root(n->c[0], n, l), r};
 	}
 	static Node insert(Node n, int k, Elm e) {
+		if (k < 0 || k > gs(n)) throw out_of_range("k");
 		if (!n) return make_node(e);
 		down(n);
 		int ls = gs(n->c[0]); bool d = k > ls;
@@ -62,6 +66,7 @@ struct BBSTSeq : BBST<Elm, Sub, Lazy> {
 		return n->c[d] = x, up(n), bal(n); // make_node moves N
 	}
 	static Node erase(Node n, int k) {
+		if (k < 0 || k >= gs(n)) throw out_of_range("k");
 		down(n);
 		int ls = gs(n->c[0]); bool d = k > ls;
 		if (k == ls)
