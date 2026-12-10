@@ -49,7 +49,7 @@ template<class B> void same(typename B::Node t, const Ref& ref, bool ids) {
 
 // keys are unique
 template<class B, class MK> void run(MK mk, bool rich) {
-	using Node = typename B::Node;
+	using Node = typename B::Node; using K = typename B::K;
 	rep(it,0,150) {
 		B::reset();
 		vector<pair<Node, Ref>> ver(1); // saved trees
@@ -73,28 +73,28 @@ template<class B, class MK> void run(MK mk, bool rich) {
 					nxt++;
 				} else if (k < 4) {
 					bool had = lb(v) < ub(v);
-					if (k == 2) assert(!!B::find(t, v) == had);
+					if (k == 2) assert(!!B::find(t, K(v)) == had);
 					bool thrown = 0;
-					try { t = B::erase(t, v); }
+					try { t = B::erase(t, K(v)); }
 					catch (out_of_range&) { thrown = 1; } // t is intact
 					assert(thrown == !had);
 					if (had) ref.erase(ref.begin() + lb(v));
 				} else if (k == 4) {
-					assert(at(B::lower_bound(t, v), lb(v)));
-					assert(at(B::upper_bound(t, v), ub(v)));
-					Node f = B::find(t, v);
+					assert(at(B::lower_bound(t, K(v)), lb(v)));
+					assert(at(B::upper_bound(t, K(v)), ub(v)));
+					Node f = B::find(t, K(v));
 					assert(!!f == (lb(v) < ub(v)));
 					if (f) assert(f->n.key == v);
 				} else if (k < 7) {
 					bool u = k == 6;
-					auto [a, b] = u ? B::upper_bound_split(t, v) : B::lower_bound_split(t, v);
+					auto [a, b] = u ? B::upper_bound_split(t, K(v)) : B::lower_bound_split(t, K(v));
 					Ref ia, ib; check<B>(a, ia); check<B>(b, ib);
 					assert(sz(ia) == (u ? ub(v) : lb(v)));
 					assert(sz(ia) + sz(ib) == sz(ref));
 					t = B::merge(a, b);
 				} else if (k == 7) { // drop keys in [v, v + 3)
-					auto [a, bc] = B::lower_bound_split(t, v);
-					auto [b, c] = B::lower_bound_split(bc, v + 3);
+					auto [a, bc] = B::lower_bound_split(t, K(v));
+					auto [b, c] = B::lower_bound_split(bc, K(v + 3));
 					ref.erase(ref.begin() + lb(v), ref.begin() + lb(v + 3));
 					t = B::merge(a, c);
 				} else if (rich) {
@@ -112,7 +112,7 @@ template<class B, class MK> void run(MK mk, bool rich) {
 			ll v = rand() % (range + 2) - 1;
 			if (!want.empty()) v += want[0].first;
 			auto it2 = lower_bound(all(want), mp(v, INT_MIN));
-			Node x = B::lower_bound(r, v);
+			Node x = B::lower_bound(r, K(v));
 			assert(!!x == (it2 != want.end()));
 			if (x) assert(x->n.key == it2->first);
 			same<B>(r, want, rich);
@@ -136,7 +136,7 @@ struct MkRich {
 	}
 };
 struct MkPlain {
-	plain::Elm operator()(ll v, int) { return plain::Elm{v}; }
+	plain::Elm operator()(ll v, int) { return plain::Elm{(int)v}; }
 	void operator()(P::Node&, ll, Ref&) {}
 };
 
@@ -157,7 +157,7 @@ int main() {
 	assert(p->h <= 19 && sz(P::N) == 200000);
 	rep(i,0,1000) {
 		P::step();
-		int before = sz(P::N); ll key = rand() % 200000;
+		int before = sz(P::N); int key = rand() % 200000;
 		assert(P::find(p, key)->n.key == key && !P::find(p, -1));
 		assert(sz(P::N) == before);
 		// a key that lives in a node may be passed: copies move N

@@ -42,7 +42,7 @@ template<class B> int check(typename B::Node n, vector<ll>& keys, vi* ids = 0, l
 
 // ref holds (key, id) in tree order; keys are unique
 template<class B, class MK> void run(MK mk, bool rich) {
-	using Node = typename B::Node;
+	using Node = typename B::Node; using K = typename B::K;
 	rep(it,0,300) {
 		Node t; vector<pair<ll, int>> ref;
 		int range = it % 3 == 0 ? 4 : 30, nxt = 0;
@@ -61,28 +61,28 @@ template<class B, class MK> void run(MK mk, bool rich) {
 				nxt++;
 			} else if (k < 4) {
 				bool had = lb(v) < ub(v);
-				if (k == 2) assert(!!B::find(t, v) == had);
+				if (k == 2) assert(!!B::find(t, K(v)) == had);
 				bool thrown = 0;
-				try { t = B::erase(t, v); }
+				try { t = B::erase(t, K(v)); }
 				catch (out_of_range&) { thrown = 1; } // t is intact
 				assert(thrown == !had);
 				if (had) ref.erase(ref.begin() + lb(v));
 			} else if (k == 4) {
-				assert(same(B::lower_bound(t, v), lb(v)));
-				assert(same(B::upper_bound(t, v), ub(v)));
-				Node f = B::find(t, v);
+				assert(same(B::lower_bound(t, K(v)), lb(v)));
+				assert(same(B::upper_bound(t, K(v)), ub(v)));
+				Node f = B::find(t, K(v));
 				assert(!!f == (lb(v) < ub(v)));
 				if (f) assert(f->n.key == v);
 			} else if (k < 7) {
 				bool u = k == 6;
-				auto [a, b] = u ? B::upper_bound_split(t, v) : B::lower_bound_split(t, v);
+				auto [a, b] = u ? B::upper_bound_split(t, K(v)) : B::lower_bound_split(t, K(v));
 				vector<ll> ia, ib; check<B>(a, ia); check<B>(b, ib);
 				assert(sz(ia) == (u ? ub(v) : lb(v)));
 				assert(sz(ia) + sz(ib) == sz(ref));
 				t = B::merge(a, b);
 			} else if (k == 7) { // drop keys in [v, v + 3)
-				auto [a, bc] = B::lower_bound_split(t, v);
-				auto [b, c] = B::lower_bound_split(bc, v + 3);
+				auto [a, bc] = B::lower_bound_split(t, K(v));
+				auto [b, c] = B::lower_bound_split(bc, K(v + 3));
 				B::clear(b);
 				ref.erase(ref.begin() + lb(v), ref.begin() + lb(v + 3));
 				t = B::merge(a, c);
@@ -118,7 +118,7 @@ struct MkRich {
 	}
 };
 struct MkPlain {
-	plain::Elm operator()(ll v, int) { return plain::Elm{v}; }
+	plain::Elm operator()(ll v, int) { return plain::Elm{(int)v}; }
 	void operator()(P::Node&, ll, vector<pair<ll, int>>&) {}
 };
 

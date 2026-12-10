@@ -30,7 +30,7 @@ struct Lazy {
 	Lazy& operator+=(const Lazy&) { return *this; }
 };
 struct Elm {
-	ll key; // for the ord ops
+	int key; // for the ord ops
 	void apply(const Lazy&) {}
 };
 struct Sub {
