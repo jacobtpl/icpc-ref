@@ -188,18 +188,18 @@ template<class Elm, class Sub, class Lazy> struct PBBST {
 		return r && !(k < r->n.key) ? r : Node{};
 	}
 	using PN = pair<Node, Node>;
-	static PN split(Node n, K k, bool ub) {
+	static PN split_bound(Node n, K k, bool ub) {
 		if (!n) return {};
 		n = down(n);
 		if (rt(n, k, ub)) {
-			auto [l, r] = split(n->c[0], k, ub);
+			auto [l, r] = split_bound(n->c[0], k, ub);
 			return {l, merge_root(r, n, n->c[1])};
 		}
-		auto [l, r] = split(n->c[1], k, ub);
+		auto [l, r] = split_bound(n->c[1], k, ub);
 		return {merge_root(n->c[0], n, l), r};
 	}
 	static PN lower_bound_split(Node n, K k) {
-		return split(n, k, 0); }
+		return split_bound(n, k, 0); }
 	static PN upper_bound_split(Node n, K k) {
-		return split(n, k, 1); }
+		return split_bound(n, k, 1); }
 };
